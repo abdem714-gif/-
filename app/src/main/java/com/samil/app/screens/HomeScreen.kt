@@ -27,10 +27,9 @@ fun HomeScreen(vm: AdViewModel, onCategory: (String) -> Unit, onAdd: () -> Unit)
     Scaffold(
         topBar = { TopAppBar(title = { Text("صامل") }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                text = { Text("أضف إعلان") },
-                onClick = onAdd
-            )
+            ExtendedFloatingActionButton(onClick = onAdd) {
+                Text("أضف إعلان")
+            }
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(16.dp)) {
