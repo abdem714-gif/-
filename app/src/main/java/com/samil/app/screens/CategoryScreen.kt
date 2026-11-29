@@ -24,6 +24,11 @@ fun CategoryScreen(vm: AdViewModel, category: String, onAdClick: (String) -> Uni
 
     Scaffold(topBar = { TopAppBar(title = { Text(category) }) }) { padding ->
         when {
+            vm.error.value != null -> Box(
+                Modifier.padding(padding).fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(vm.error.value ?: "", color = MaterialTheme.colorScheme.error) }
+
             vm.isLoading.value -> Box(
                 Modifier.padding(padding).fillMaxSize(),
                 contentAlignment = Alignment.Center

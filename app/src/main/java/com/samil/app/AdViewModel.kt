@@ -1,24 +1,33 @@
 package com.samil.app
 
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import com.samil.app.models.Ad
 
 class AdViewModel : ViewModel() {
 
-    private val db = FirebaseFirestore.getInstance()
-    private val col = db.collection("ads")
+    private val col: CollectionReference? by lazy {
+        runCatching { FirebaseFirestore.getInstance().collection("ads") }.getOrNull()
+    }
+
     val ads = mutableStateListOf<Ad>()
-    var error = androidx.compose.runtime.mutableStateOf<String?>(null)
-    var isLoading = androidx.compose.runtime.mutableStateOf(false)
+    var error = mutableStateOf<String?>(null)
+    var isLoading = mutableStateOf(false)
 
     fun loadByCategory(category: String) {
+        val c = col
         ads.clear()
+        if (c == null) {
+            error.value = AuthViewModel.MISSING_FIREBASE
+            return
+        }
         isLoading.value = true
-        col.whereEqualTo("category", category)
+        error.value = null
+        c.whereEqualTo("category", category)
             .get()
             .addOnSuccessListener { snap ->
                 val list = snap.documents.mapNotNull { d ->
@@ -35,10 +44,16 @@ class AdViewModel : ViewModel() {
     }
 
     fun addAd(ad: Ad, onDone: () -> Unit) {
-        val id = col.document().id
-        val user = FirebaseAuth.getInstance().currentUser?.phoneNumber ?: ""
+        val c = col
+        if (c == null) {
+            error.value = AuthViewModel.MISSING_FIREBASE
+            return
+        }
+        val id = c.document().id
+        val user = runCatching { FirebaseAuth.getInstance().currentUser?.phoneNumber }.getOrNull() ?: ""
         isLoading.value = true
-        col.document(id)
+        error.value = null
+        c.document(id)
             .set(ad.copy(id = id, sellerPhone = user, timestamp = System.currentTimeMillis()))
             .addOnSuccessListener {
                 isLoading.value = false
